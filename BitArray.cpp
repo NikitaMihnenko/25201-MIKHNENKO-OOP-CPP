@@ -40,6 +40,10 @@ bool BitArray::empty() const {
     return numbits==0;
 }
 
+unsigned long BitArray::getBytes() const {
+    return static_cast<unsigned long>(words_for(numbits)) * sizeof(unsigned long);
+}
+
 BitArray::BitArray(const BitArray& b) : numbits(b.numbits) {
     int words = words_for(numbits);
     if  (words >0) {
@@ -249,6 +253,29 @@ int BitArray::count() const {
         }
     }
     return total;
+}
+
+BitArray::Reference::Reference(BitArray& a, int i) : arr(a), idx(i) {}
+
+BitArray::Reference& BitArray::Reference::operator=(bool value) {
+    arr.set(idx, value);
+    return *this;
+}
+
+BitArray::Reference& BitArray::Reference::operator=(const Reference& other) {
+    return *this = static_cast<bool>(other);
+}
+
+BitArray::Reference::operator bool() const {
+    const BitArray& c = arr;
+    return c[idx];
+}
+
+BitArray::Reference BitArray::operator[](int i) {
+    if (i < 0 || i >= numbits) {
+        throw std::out_of_range("index out of range");
+    }
+    return Reference(*this, i);
 }
 
 bool BitArray::operator[](int i) const {

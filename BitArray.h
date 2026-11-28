@@ -90,6 +90,27 @@ public:
     /// Number of set bits.
     int count() const;
 
+    /// Proxy that allows `arr[i] = value;` and reading `bool b = arr[i];`.
+    class Reference {
+    private:
+        BitArray& arr;
+        int idx;
+    public:
+        Reference(BitArray& a, int i);
+        /// Writes the bit.
+        Reference& operator=(bool value);
+        /// arr[i] = arr[j] copies the bit value, not the reference.
+        Reference& operator=(const Reference& other);
+        /// Reads the bit.
+        operator bool() const;
+    };
+
+    /**
+     * Returns a proxy to bit i, allows assignment: arr[i] = true;
+     * throws std::out_of_range if i < 0 or i >= size()
+     */
+    Reference operator[](int i);
+
     /**
      * Returns the value of bit i.
      * throws std::out_of_range if i < 0 or i >= size()
@@ -100,6 +121,8 @@ public:
     int size() const;
     /// True if size() == 0.
     bool empty() const;
+    /// Number of bytes of heap memory used by the bit storage.
+    unsigned long getBytes() const;
 
     /// String of '0'/'1', highest index first (e.g. size 4, value 5 -> "0101").
     std::string to_string() const;

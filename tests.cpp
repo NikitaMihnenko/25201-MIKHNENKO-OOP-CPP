@@ -49,6 +49,29 @@ TEST(BitArray, SizeMultipleOfWord) {
     EXPECT_EQ(a.count(), W);
 }
 
+// ---------- memory usage ----------
+TEST(BitArray, GetBytes) {
+    const unsigned long WORD_BYTES = sizeof(unsigned long);
+
+    BitArray empty;
+    EXPECT_EQ(empty.getBytes(), 0u);
+
+    BitArray a(W);                                   // exactly one word
+    EXPECT_EQ(a.getBytes(), WORD_BYTES);
+
+    a.resize(W + 1);                                 // second word is needed
+    EXPECT_EQ(a.getBytes(), 2 * WORD_BYTES);
+
+    a.push_back(true);                               // still two words
+    EXPECT_EQ(a.getBytes(), 2 * WORD_BYTES);
+
+    a.resize(1);                                     // shrink back to one word
+    EXPECT_EQ(a.getBytes(), WORD_BYTES);
+
+    a.clear();
+    EXPECT_EQ(a.getBytes(), 0u);
+}
+
 // ---------- copy, assignment, swap ----------
 TEST(BitArray, CopyIsIndependent) {
     BitArray a(10, 5);
@@ -193,6 +216,32 @@ TEST(BitArray, IndexOutOfRangeThrows) {
     EXPECT_THROW(a.reset(4), std::out_of_range);
     BitArray e;
     EXPECT_THROW(e[0], std::out_of_range);
+}
+
+TEST(BitArray, IndexAssignment) {
+    BitArray a(10);
+    a[3] = true;
+    EXPECT_TRUE(a[3]);
+    EXPECT_EQ(a.count(), 1);
+
+    a[3] = false;
+    EXPECT_FALSE(a[3]);
+    EXPECT_TRUE(a.none());
+
+    a[1] = false | true;
+    EXPECT_TRUE(a[1]);
+
+    a[5] = a[1];                        // copies the value
+    EXPECT_TRUE(a[5]);
+    a[1] = false;
+    EXPECT_TRUE(a[5]);                  // a[5] does not depend on a[1] anymore
+
+    EXPECT_THROW(a[10] = true, std::out_of_range);
+    EXPECT_THROW(a[-1] = true, std::out_of_range);
+
+    const BitArray c(a);
+    EXPECT_TRUE(c[5]);                  // const version still works
+    EXPECT_FALSE(c[1]);
 }
 
 // ---------- any / none / count / ~ ----------
