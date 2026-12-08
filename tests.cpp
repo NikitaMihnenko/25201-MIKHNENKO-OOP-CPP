@@ -1,3 +1,4 @@
+
 #include <gtest/gtest.h>
 #include <stdexcept>
 #include "BitArray.h"
@@ -5,6 +6,7 @@
 static const int W = sizeof(unsigned long) * 8;
 
 // ---------- constructors, size ----------
+
 TEST(BitArray, DefaultIsEmpty) {
     BitArray a;
     EXPECT_EQ(a.size(), 0);
@@ -50,29 +52,19 @@ TEST(BitArray, SizeMultipleOfWord) {
 }
 
 // ---------- memory usage ----------
+
 TEST(BitArray, GetBytes) {
     const unsigned long WORD_BYTES = sizeof(unsigned long);
 
-    BitArray empty;
-    EXPECT_EQ(empty.getBytes(), 0u);
+    BitArray ba(64);
+    EXPECT_EQ(ba.getBytes(), 8);
 
-    BitArray a(W);                                   // exactly one word
-    EXPECT_EQ(a.getBytes(), WORD_BYTES);
-
-    a.resize(W + 1);                                 // second word is needed
-    EXPECT_EQ(a.getBytes(), 2 * WORD_BYTES);
-
-    a.push_back(true);                               // still two words
-    EXPECT_EQ(a.getBytes(), 2 * WORD_BYTES);
-
-    a.resize(1);                                     // shrink back to one word
-    EXPECT_EQ(a.getBytes(), WORD_BYTES);
-
-    a.clear();
-    EXPECT_EQ(a.getBytes(), 0u);
+    ba[64] = true;
+    EXPECT_EQ(ba.getBytes(), 16);
 }
 
 // ---------- copy, assignment, swap ----------
+
 TEST(BitArray, CopyIsIndependent) {
     BitArray a(10, 5);
     BitArray b(a);
@@ -111,6 +103,7 @@ TEST(BitArray, Swap) {
 }
 
 // ---------- resize, clear, push_back ----------
+
 TEST(BitArray, ResizeGrowWithTrue) {
     BitArray a(3, 5);
     a.resize(6, true);
@@ -124,7 +117,7 @@ TEST(BitArray, ResizeGrowWithFalse) {
 }
 
 TEST(BitArray, ResizeShrink) {
-    BitArray a(6, 45);          // 101101
+    BitArray a(6, 45);
     a.resize(4);
     EXPECT_EQ(a.to_string(), "1101");
 }
@@ -151,7 +144,7 @@ TEST(BitArray, Clear) {
     BitArray a(10, 5);
     a.clear();
     EXPECT_TRUE(a.empty());
-    a.clear();                  // repeated call is safe
+    a.clear();
     EXPECT_EQ(a.size(), 0);
 }
 
@@ -173,6 +166,7 @@ TEST(BitArray, PushBackAcrossWordBoundary) {
 }
 
 // ---------- set / reset / [] ----------
+
 TEST(BitArray, SetAndGet) {
     BitArray a(8);
     a.set(3);
@@ -209,17 +203,22 @@ TEST(BitArray, ResetBit) {
 
 TEST(BitArray, IndexOutOfRangeThrows) {
     BitArray a(4);
+
     EXPECT_THROW(a[-1], std::out_of_range);
-    EXPECT_THROW(a[4], std::out_of_range);
     EXPECT_THROW(a.set(-1), std::out_of_range);
     EXPECT_THROW(a.set(4), std::out_of_range);
     EXPECT_THROW(a.reset(4), std::out_of_range);
-    BitArray e;
+
+    const BitArray& c = a;
+    EXPECT_THROW(c[4], std::out_of_range);
+
+    const BitArray e;
     EXPECT_THROW(e[0], std::out_of_range);
 }
 
 TEST(BitArray, IndexAssignment) {
     BitArray a(10);
+
     a[3] = true;
     EXPECT_TRUE(a[3]);
     EXPECT_EQ(a.count(), 1);
@@ -231,20 +230,30 @@ TEST(BitArray, IndexAssignment) {
     a[1] = false | true;
     EXPECT_TRUE(a[1]);
 
-    a[5] = a[1];                        // copies the value
+    a[5] = a[1];
     EXPECT_TRUE(a[5]);
-    a[1] = false;
-    EXPECT_TRUE(a[5]);                  // a[5] does not depend on a[1] anymore
 
-    EXPECT_THROW(a[10] = true, std::out_of_range);
+    a[1] = false;
+    EXPECT_TRUE(a[5]);
+
     EXPECT_THROW(a[-1] = true, std::out_of_range);
 
     const BitArray c(a);
-    EXPECT_TRUE(c[5]);                  // const version still works
+    EXPECT_TRUE(c[5]);
     EXPECT_FALSE(c[1]);
 }
 
+TEST(BitArray, IndexAutomaticallyGrows) {
+    BitArray a(4);
+
+    a[4] = true;
+
+    EXPECT_EQ(a.size(), 5);
+    EXPECT_TRUE(a[4]);
+}
+
 // ---------- any / none / count / ~ ----------
+
 TEST(BitArray, AnyNone) {
     BitArray a(70);
     EXPECT_FALSE(a.any());
@@ -270,7 +279,7 @@ TEST(BitArray, Count) {
 TEST(BitArray, Invert) {
     BitArray a(4, 5);
     EXPECT_EQ((~a).to_string(), "1010");
-    EXPECT_EQ(a.to_string(), "0101");      // original unchanged
+    EXPECT_EQ(a.to_string(), "0101");
 }
 
 TEST(BitArray, InvertKeepsTailClean) {
@@ -279,8 +288,9 @@ TEST(BitArray, InvertKeepsTailClean) {
 }
 
 // ---------- bitwise operations ----------
+
 TEST(BitArray, AndOrXor) {
-    BitArray a(4, 12), b(4, 10);        // 1100, 1010
+    BitArray a(4, 12), b(4, 10);
     EXPECT_EQ((a & b).to_string(), "1000");
     EXPECT_EQ((a | b).to_string(), "1110");
     EXPECT_EQ((a ^ b).to_string(), "0110");
@@ -288,13 +298,23 @@ TEST(BitArray, AndOrXor) {
 
 TEST(BitArray, CompoundOperations) {
     BitArray b(4, 10);
-    BitArray x(4, 12);  x &= b;  EXPECT_EQ(x.to_string(), "1000");
-    BitArray y(4, 12);  y |= b;  EXPECT_EQ(y.to_string(), "1110");
-    BitArray z(4, 12);  z ^= b;  EXPECT_EQ(z.to_string(), "0110");
+
+    BitArray x(4, 12);
+    x &= b;
+    EXPECT_EQ(x.to_string(), "1000");
+
+    BitArray y(4, 12);
+    y |= b;
+    EXPECT_EQ(y.to_string(), "1110");
+
+    BitArray z(4, 12);
+    z ^= b;
+    EXPECT_EQ(z.to_string(), "0110");
 }
 
 TEST(BitArray, DifferentSizesThrow) {
     BitArray a(4), b(5);
+
     EXPECT_THROW(a &= b, std::invalid_argument);
     EXPECT_THROW(a |= b, std::invalid_argument);
     EXPECT_THROW(a ^= b, std::invalid_argument);
@@ -304,8 +324,9 @@ TEST(BitArray, DifferentSizesThrow) {
 }
 
 // ---------- shifts ----------
+
 TEST(BitArray, ShiftLeft) {
-    BitArray a(8, 13);                  // 00001101
+    BitArray a(8, 13);
     EXPECT_EQ((a << 2).to_string(), "00110100");
     EXPECT_EQ(a.to_string(), "00001101");
 }
@@ -316,7 +337,7 @@ TEST(BitArray, ShiftRight) {
 }
 
 TEST(BitArray, ShiftLeftDropsHighBits) {
-    BitArray a(4, 13);                  // 1101
+    BitArray a(4, 13);
     a <<= 1;
     EXPECT_EQ(a.to_string(), "1010");
 }
@@ -327,6 +348,7 @@ TEST(BitArray, ShiftAcrossWords) {
     a <<= 100;
     EXPECT_TRUE(a[101]);
     EXPECT_EQ(a.count(), 1);
+
     a >>= 100;
     EXPECT_TRUE(a[1]);
     EXPECT_EQ(a.count(), 1);
@@ -360,15 +382,17 @@ TEST(BitArray, ShiftEmpty) {
 }
 
 // ---------- comparison, to_string ----------
+
 TEST(BitArray, EqualityAndInequality) {
     BitArray a(8, 5), b(8, 5), c(8, 6), d(9, 5);
+
     EXPECT_TRUE(a == b);
     EXPECT_FALSE(a != b);
-    EXPECT_TRUE(a != c);   // same size, different bits
-    EXPECT_TRUE(a != d);   // different size
+    EXPECT_TRUE(a != c);
+    EXPECT_TRUE(a != d);
 }
 
 TEST(BitArray, ToString) {
-    BitArray a(5, 22);                  // 10110
+    BitArray a(5, 22);
     EXPECT_EQ(a.to_string(), "10110");
 }

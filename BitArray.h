@@ -105,10 +105,9 @@ public:
         operator bool() const;
     };
 
-    /**
-     * Returns a proxy to bit i, allows assignment: arr[i] = true;
-     * throws std::out_of_range if i < 0 or i >= size()
-     */
+    // Automatically grows the array if i >= size().
+    // Throws std::out_of_range if i < 0.
+
     Reference operator[](int i);
 
     /**
