@@ -2,3 +2,6 @@
    .idea/
    # CMake
    cmake-build-*/
+input.life
+output.life
+build/
