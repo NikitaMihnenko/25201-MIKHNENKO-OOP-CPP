@@ -18,6 +18,7 @@ public:
 
 private:
     void step();
+    int countNeighbors(int x, int y) const;
 
     std::string name_;
     Rule rule_;

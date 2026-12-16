@@ -13,6 +13,7 @@ public:
     Game(Universe universe, std::istream& in, std::ostream& out);
 
     void run();
+    void runOffline(int iterations, const std::string& outputFile);
 
     static std::string helpText();
 

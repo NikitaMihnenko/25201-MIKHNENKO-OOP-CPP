@@ -12,7 +12,6 @@ public:
     bool get(int x, int y) const;
     void set(int x, int y, bool alive);
 
-    int countNeighbors(int x, int y) const;
     int liveCount() const;
 
     bool operator==(const Field& other) const;
@@ -20,7 +19,6 @@ public:
 
 private:
     void checkBounds(int x, int y) const;
-    static int wrap(int value, int size);
 
     int width_;
     int height_;
