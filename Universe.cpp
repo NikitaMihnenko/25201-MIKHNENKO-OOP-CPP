@@ -11,10 +11,7 @@ namespace {
 
 }
 
-Universe::Universe(std::string name, Rule rule, Field field)
-    : name_(std::move(name)),
-      rule_(std::move(rule)),
-      field_(std::move(field)) {}
+Universe::Universe(std::string name, Rule rule, Field field) : name_(std::move(name)), rule_(std::move(rule)),field_(std::move(field)) {}
 
 void Universe::tick(int n) {
     if (n < 0) {
@@ -73,10 +70,7 @@ void Universe::step() {
             const bool alive = field_.get(x, y);
             const int neighbors = countNeighbors(x, y);
 
-            next.set(
-                x,
-                y,
-                rule_.nextState(alive, neighbors)
+            next.set(x,y,rule_.nextState(alive, neighbors)
             );
         }
     }

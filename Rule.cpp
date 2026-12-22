@@ -8,9 +8,7 @@ namespace {
 void validate(const std::set<int>& counts, const char* name) {
     for (int n : counts) {
         if (n < 0 || n > Rule::kMaxNeighbors) {
-            throw std::invalid_argument(std::string(name) +
-                                        ": neighbor count must be in range 0..8, got " +
-                                        std::to_string(n));
+            throw std::invalid_argument(std::string(name) + ": neighbor count must be in range 0..8, got " + std::to_string(n));
         }
     }
 }
@@ -29,17 +27,14 @@ Rule Rule::parse(const std::string& text) {
     const auto slash = text.find('/');
     if (text.empty() || text[0] != 'B' || slash == std::string::npos ||
         slash + 1 >= text.size() || text[slash + 1] != 'S') {
-        throw std::invalid_argument("Rule must look like Bx/Sy (for example B3/S23), got \"" +
-                                    text + "\"");
+        throw std::invalid_argument("Rule must look like Bx/Sy (for example B3/S23), got \"" + text + "\"");
     }
 
     auto readDigits = [&](size_t from, size_t to) {
         std::set<int> result;
         for (size_t i = from; i < to; ++i) {
             if (text[i] < '0' || text[i] > '8') {
-                throw std::invalid_argument(std::string("Unexpected character '") + text[i] +
-                                            "' in rule \"" + text +
-                                            "\": only digits 0..8 are allowed");
+                throw std::invalid_argument(std::string("Unexpected character '") + text[i] + "' in rule \"" + text + "\": only digits 0..8 are allowed");
             }
             result.insert(text[i] - '0');
         }

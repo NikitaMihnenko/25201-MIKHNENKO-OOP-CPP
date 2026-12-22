@@ -51,9 +51,7 @@ bool Field::operator!=(const Field& other) const {
 void Field::checkBounds(int x, int y) const {
     if (x < 0 || x >= width_ || y < 0 || y >= height_) {
         throw std::out_of_range(
-            "Cell (" + std::to_string(x) + ", " + std::to_string(y) +
-            ") is outside the " + std::to_string(width_) + "x" +
-            std::to_string(height_) + " field"
+            "Cell (" + std::to_string(x) + ", " + std::to_string(y) + ") is outside the " + std::to_string(width_) + "x" + std::to_string(height_) + " field"
         );
     }
 }
