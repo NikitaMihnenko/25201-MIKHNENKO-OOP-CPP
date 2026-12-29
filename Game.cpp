@@ -1,3 +1,4 @@
+
 #include "Game.h"
 
 #include <exception>
@@ -12,6 +13,7 @@ Game::Game(Universe universe, std::istream& in, std::ostream& out)
 
 void Game::run() {
     out_ << "Type \"help\" to see the list of commands.\n\n";
+
     renderer_.draw(universe_, out_);
 
     std::string line;
@@ -23,13 +25,14 @@ void Game::run() {
             break;
         }
 
-        execute(CommandParser::parse(line));
+        std::unique_ptr<Command> command = CommandParser::parse(line);
+
+        command->execute(*this);
     }
 }
 
 void Game::runOffline(int iterations, const std::string& outputFile) {
     universe_.tick(iterations);
-
     LifeWriter::writeFile(universe_, outputFile);
 
     out_ << "Calculated " << iterations
@@ -45,38 +48,31 @@ std::string Game::helpText() {
            "  exit              finish the game\n";
 }
 
-void Game::execute(const Command& command) {
-    switch (command.type) {
-        case CommandType::Empty:
-            break;
+void Game::commandTick(int ticks) {
+    universe_.tick(ticks);
+    renderer_.draw(universe_, out_);
+}
 
-        case CommandType::Tick:
-            universe_.tick(command.ticks);
-            renderer_.draw(universe_, out_);
-            break;
+void Game::commandDump(const std::string& filename) {
+    try {
+        LifeWriter::writeFile(universe_, filename);
 
-        case CommandType::Dump:
-            try {
-                LifeWriter::writeFile(universe_, command.filename);
-                out_ << "Universe saved to \""
-                     << command.filename << "\"\n";
-            } catch (const std::exception& e) {
-                out_ << "Error: " << e.what() << '\n';
-            }
-            break;
-
-        case CommandType::Help:
-            out_ << helpText();
-            break;
-
-        case CommandType::Exit:
-            finished_ = true;
-            break;
-
-        case CommandType::Invalid:
-        case CommandType::Unknown:
-            out_ << "Error: " << command.error
-                 << "\n\n" << helpText();
-            break;
+        out_ << "Universe saved to \""
+             << filename << "\"\n";
+    } catch (const std::exception& e) {
+        out_ << "Error: " << e.what() << '\n';
     }
+}
+
+void Game::commandHelp() {
+    out_ << helpText();
+}
+
+void Game::commandExit() {
+    finished_ = true;
+}
+
+void Game::commandError(const std::string& message) {
+    out_ << "Error: " << message
+         << "\n\n" << helpText();
 }

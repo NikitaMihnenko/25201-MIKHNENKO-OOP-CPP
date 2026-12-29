@@ -43,7 +43,6 @@ LifeParseResult readText(const std::string& text) {
 
 } // namespace
 
-// ---------- Rule ----------
 
 TEST(Rule, ParsesAndPrints) {
     const Rule rule = Rule::parse("B36/S23");
@@ -77,7 +76,6 @@ TEST(Rule, NextState) {
     EXPECT_FALSE(rule.nextState(true, 4));
 }
 
-// ---------- Field ----------
 
 TEST(Field, SetGetAndBounds) {
     Field field(4, 3);
@@ -94,7 +92,6 @@ TEST(Field, SetGetAndBounds) {
     EXPECT_THROW(Field(0, 5), std::invalid_argument);
 }
 
-// ---------- Universe ----------
 
 TEST(Universe, CountsNeighborsAcrossEdges) {
     Field field = makeField(5, 4, {
@@ -213,7 +210,6 @@ TEST(Universe, GosperGunGrowsByOneGliderPerPeriod) {
     EXPECT_EQ(universe.field().liveCount(), 41);
 }
 
-// ---------- Чтение и запись файлов ----------
 
 TEST(LifeFormat, ReadsValidFile) {
     const auto result = readText(
@@ -304,37 +300,57 @@ TEST(LifeFormat, WriteThenReadGivesSameUniverse) {
     EXPECT_TRUE(result.universe.field() == original.field());
 }
 
-// ---------- Команды ----------
 
 TEST(CommandParser, ParsesCommands) {
-    EXPECT_EQ(CommandParser::parse("tick").type, CommandType::Tick);
-    EXPECT_EQ(CommandParser::parse("tick").ticks, 1);
-    EXPECT_EQ(CommandParser::parse("t 5").ticks, 5);
+    auto tick = CommandParser::parse("tick");
+    EXPECT_EQ(tick->type(), CommandType::Tick);
 
-    EXPECT_EQ(
-        CommandParser::parse("dump a.life").filename,
-        "a.life"
-    );
+    auto tickFive = CommandParser::parse("t 5");
+    EXPECT_EQ(tickFive->type(), CommandType::Tick);
 
-    EXPECT_EQ(CommandParser::parse("help").type, CommandType::Help);
-    EXPECT_EQ(CommandParser::parse("exit").type, CommandType::Exit);
-    EXPECT_EQ(CommandParser::parse("   ").type, CommandType::Empty);
+    auto* tickCommand = dynamic_cast<TickCommand*>(tickFive.get());
+    ASSERT_NE(tickCommand, nullptr);
+    EXPECT_EQ(tickCommand->ticks(), 5);
+
+    auto dump = CommandParser::parse("dump a.life");
+    EXPECT_EQ(dump->type(), CommandType::Dump);
+
+    auto* dumpCommand = dynamic_cast<DumpCommand*>(dump.get());
+    ASSERT_NE(dumpCommand, nullptr);
+    EXPECT_EQ(dumpCommand->filename(), "a.life");
+
+    EXPECT_EQ(CommandParser::parse("help")->type(), CommandType::Help);
+    EXPECT_EQ(CommandParser::parse("exit")->type(), CommandType::Exit);
+    EXPECT_EQ(CommandParser::parse("   ")->type(), CommandType::Empty);
 }
 
 TEST(CommandParser, ReportsBadInput) {
-    for (const char* line : {
-        "tick 0", "tick abc", "tick 1 2", "dump"
-    }) {
-        const Command command = CommandParser::parse(line);
+    const std::vector<std::string> badLines = {
+        "tick 0",
+        "tick abc",
+        "tick 1 2",
+        "dump",
+        "dump a.life extra",
+        "help extra",
+        "exit extra"
+    };
 
-        EXPECT_EQ(command.type, CommandType::Invalid) << line;
-        EXPECT_FALSE(command.error.empty()) << line;
+    for (const auto& line : badLines) {
+        auto command = CommandParser::parse(line);
+
+        EXPECT_EQ(command->type(), CommandType::Invalid) << line;
+
+        auto* errorCommand = dynamic_cast<ErrorCommand*>(command.get());
+        ASSERT_NE(errorCommand, nullptr) << line;
+        EXPECT_FALSE(errorCommand->error().empty()) << line;
     }
 
-    EXPECT_EQ(CommandParser::parse("jump").type, CommandType::Unknown);
+    EXPECT_EQ(
+        CommandParser::parse("jump")->type(),
+        CommandType::Unknown
+    );
 }
 
-// ---------- Параметры командной строки ----------
 
 TEST(Options, ParsesModes) {
     const auto game = OptionsParser::parse({"in.life"});
@@ -382,7 +398,6 @@ TEST(Options, RejectsBadArguments) {
     );
 }
 
-// ---------- Игровой режим ----------
 
 TEST(Game, TickAndExit) {
     std::istringstream in(
@@ -416,7 +431,6 @@ TEST(Game, TickAndExit) {
     EXPECT_FALSE(contains(output, "Iteration: 4"));
 }
 
-// ---------- Оффлайн-режим ----------
 
 TEST(Game, OfflineModeCalculatesAndSavesResult) {
     std::istringstream in;

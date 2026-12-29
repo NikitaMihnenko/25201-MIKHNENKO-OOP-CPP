@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include <istream>
@@ -17,9 +18,13 @@ public:
 
     static std::string helpText();
 
-private:
-    void execute(const Command& command);
+    void commandTick(int ticks);
+    void commandDump(const std::string& filename);
+    void commandHelp();
+    void commandExit();
+    void commandError(const std::string& message);
 
+private:
     Universe universe_;
     Renderer renderer_;
     std::istream& in_;
